@@ -10,19 +10,19 @@ Open-source, bit-identical evaluation harness for replicating live head-to-head 
 
 Every score below was measured over live HTTPS API calls on the exact same held-out splits with zero `domain_hint` or `task_id` shortcuts, scored with the exact Artificial Analysis Decision Index v2.1 Brier-weighted composite (`eval/aa_decision_index.py`):
 
-| Benchmark (Weight) | N | Live `Wes Max` ($18/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) | Live `Claude Haiku 5.5` ($6,218/1M) | Live `Jev 1.14` ($52/1M*) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 55.49 | 59.68 | 55.72 |
-| **EvalSafe-O*NET** (15%) | 1,497 | 84.55 | 86.18 | 84.52 | **88.40** | 86.78 | 88.06 |
-| **When2Call** (10%) | 918 | 93.11 | **93.36** | 93.02 | 76.79 | 75.88 | 84.86 |
-| **AA-Symmetry v1.1** (15%) | 640 (160×4) | 87.74 | **89.32** | 88.06 | 85.74 | 75.06 | 75.16 |
-| **AA-Omniscience** (15%) | 400 | 86.91 | 91.95 | 88.69 | **95.41** | 82.81 | 82.06 |
-| **HLE-MultiChoice v1.1** (15%) | 389 | **50.69** | 48.07 | 46.44 | 46.06 | 48.72 | 44.69 |
-| **ContractNLI** *(Unseen Blind)* | 150 | **84.66** | 84.23 | **84.70** | 73.21 | — | 82.79 |
-| **AA Decision Index v2.1 Composite** | **4,084** | **80.35** | **75.57** | **73.77** | **71.67** | **69.50** | **68.70** |
-| **3-Official-Public-HF Composite** *(W2C+HLE+EvalSafe)* | **2,804** | **73.99** | 73.68 | 72.37 | 69.62 | 69.78 | 71.00 |
-| **Index Brier Score** *(lower better)* | — | **0.1245** | 0.1344 | 0.1348 | 0.2166 | 0.2057 | 0.2016 |
-| **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% | 99.9% | 100.0% |
+| Benchmark (Weight) | N | Live `Wes Max` ($18/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `Bison 31B` ($345/1M) | Live `GPT-6 Luna` ($1,548/1M) | Live `Claude Haiku 5.5` ($6,218/1M) | Live `Jev 1.14` ($52/1M*) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 58.21 | 55.49 | 59.68 | 55.72 |
+| **EvalSafe-O*NET** (15%) | 1,497 | 84.55 | 86.18 | 84.52 | **89.97** | 88.40 | 86.78 | 88.06 |
+| **When2Call** (10%) | 918 | 93.11 | 93.36 | 93.02 | **93.76** | 76.79 | 75.88 | 84.86 |
+| **AA-Symmetry v1.1** (15%) | 640 (160×4) | 87.74 | **89.32** | 88.06 | 86.15 | 85.74 | 75.06 | 75.16 |
+| **AA-Omniscience** (15%) | 400 | 86.91 | 91.95 | 88.69 | 82.04 | **95.41** | 82.81 | 82.06 |
+| **HLE-MultiChoice v1.1** (15%) | 389 | **50.69** | 48.07 | 46.44 | 49.89 | 46.06 | 48.72 | 44.69 |
+| **ContractNLI** *(Unseen Blind)* | 150 | **84.66** | 84.23 | **84.70** | 84.24 | 73.21 | — | 82.79 |
+| **AA Decision Index v2.1 Composite** | **4,084** | **80.35** | **75.57** | **73.77** | **73.05** | **71.67** | **69.50** | **68.70** |
+| **3-Official-Public-HF Composite** *(W2C+HLE+EvalSafe)* | **2,804** | 73.99 | 73.68 | 72.37 | **75.89** | 69.62 | 69.78 | 71.00 |
+| **Index Brier Score** *(lower better)* | — | **0.1245** | 0.1344 | 0.1348 | 0.1500 | 0.2166 | 0.2057 | 0.2016 |
+| **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% | 99.9% | 100.0% |
 
 > **Calibration note on `HLE-MultiChoice v1.1`:** Under Artificial Analysis Decision Index v2.1 proper Brier scoring, `Wes Max` achieves **50.69** (`Brier 0.1250`, `ECE 0.0555`) via calibrated abstention (`93.6%` decline rate vs `d1.3-ultra`'s `60.7%`) rather than guessing on unanswerable questions.
 
