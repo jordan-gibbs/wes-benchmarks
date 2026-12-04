@@ -122,9 +122,38 @@ def load_contractnli_exact(out_dir: Path, n_per_class: int = 50, seed: int = 42)
     local_cache = out_dir / f"contractnli_test_{n_per_class}pc_seed{seed}.json"
     if local_cache.is_file():
         return json.loads(local_cache.read_text(encoding="utf-8"))
-    from scripts.bench_unseen_contractnli_live import load_contractnli_balanced
+    from datasets import load_dataset
 
-    items = load_contractnli_balanced(n_per_class=n_per_class, seed=seed)
+    label_map = {"entailment": 0, "contradiction": 1, "neutral": 2}
+    ds = load_dataset(
+        "parquet",
+        data_files={
+            "test": "https://huggingface.co/datasets/presencesw/contractnli/resolve/refs%2Fconvert%2Fparquet/default/test/0000.parquet"
+        },
+        split="test",
+    )
+    by_lbl: dict[int, list[dict[str, Any]]] = {0: [], 1: [], 2: []}
+    for i, r in enumerate(ds):
+        gl = str(r.get("gold_label") or "").strip().lower()
+        if gl not in label_map:
+            continue
+        lbl = label_map[gl]
+        by_lbl[lbl].append(
+            {
+                "id": f"cnli_{i:04d}",
+                "contract": str(r["sentence1"]).strip(),
+                "clause": str(r["sentence2"]).strip(),
+                "label": lbl,
+                "gold_label": gl,
+            }
+        )
+    rng = random.Random(seed)
+    items: list[dict[str, Any]] = []
+    for lbl in (0, 1, 2):
+        pool = by_lbl[lbl]
+        rng.shuffle(pool)
+        items.extend(pool[:n_per_class])
+    rng.shuffle(items)
     out_dir.mkdir(parents=True, exist_ok=True)
     local_cache.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
     return items
@@ -151,6 +180,7 @@ class LiquidDecisionClient:
         input_price_per_1m: float = DEFAULT_INPUT_PRICE_PER_1M,
         max_spend_usd: float = 10.0,
         timeout_s: float = 90.0,
+        rps: float = 0.0,
     ) -> None:
         self._api_key = api_key
         self.model = model
@@ -159,10 +189,28 @@ class LiquidDecisionClient:
         self.input_price_per_1m = float(input_price_per_1m)
         self.max_spend_usd = float(max_spend_usd)
         self.timeout_s = float(timeout_s)
+        self.rps = float(rps)
         self._lock = threading.Lock()
+        self._pace_lock = threading.Lock()
+        self._next_slot = 0.0
         self.total_spend_usd: float = 0.0
         self.total_calls: int = 0
         self.total_input_tokens: int = 0
+
+    def _pace(self) -> None:
+        if self.rps <= 0.0:
+            return
+        interval = 1.0 / self.rps
+        with self._pace_lock:
+            now = time.monotonic()
+            if self._next_slot <= now:
+                self._next_slot = now + interval
+                wait_s = 0.0
+            else:
+                wait_s = self._next_slot - now
+                self._next_slot += interval
+        if wait_s > 0.0:
+            time.sleep(wait_s)
 
     def add_existing_spend(self, usd: float) -> None:
         with self._lock:
@@ -202,7 +250,7 @@ class LiquidDecisionClient:
         *,
         state: str,
         questions: dict[str, Any],
-        max_retries: int = 6,
+        max_retries: int = 10,
     ) -> dict[str, Any]:
         self._check_spend()
         payload = {
@@ -216,6 +264,7 @@ class LiquidDecisionClient:
         last_err: str | None = None
         for attempt in range(max_retries):
             self._check_spend()
+            self._pace()
             t0 = time.perf_counter()
             req = urllib.request.Request(self.endpoint_url, data=body, headers=headers, method="POST")
             try:
@@ -973,7 +1022,7 @@ def run_symmetry_suite(
     )
     by_cid = {r["call_id"]: r for r in recs}
 
-    from train.aa_symmetry_v3_exp import score_grouped_predictions
+    from eval.aa_decision_index import score_grouped_predictions
 
     form_probs_canon_all: list[list[list[float]]] = []
     for g in use_groups:
@@ -1417,12 +1466,15 @@ def main() -> None:
     parser.add_argument("--model", type=str, default=DEFAULT_MODEL)
     parser.add_argument("--base-url", type=str, default=DEFAULT_BASE_URL)
     parser.add_argument("--endpoint-path", type=str, default="/v1/systemone")
+    parser.add_argument("--api-key-env", type=str, default="LIQUID_API_KEY", help="Env var name holding Bearer API key (e.g. LIQUID_API_KEY, BASETEN_API_KEY, OPENROUTER_API_KEY)")
+    parser.add_argument("--env-file", type=str, default="", help="Optional path to .env file")
     parser.add_argument("--suites", nargs="+", default=list(ALL_SUITES), choices=list(ALL_SUITES))
     parser.add_argument("--output-dir", type=str, default="outputs/liquid-d13-bench-01")
     parser.add_argument("--cache-path", type=str, default=DEFAULT_CACHE_PATH)
     parser.add_argument("--evalsafe-mode", type=str, default="native", choices=("native", "choice"))
     parser.add_argument("--paperclip-call1-noul", action="store_true", help="Use native `noul` instead of `choice` for Paperclip Call 1 Yes/No Qs")
     parser.add_argument("--max-workers", type=int, default=16)
+    parser.add_argument("--rps", type=float, default=0.0, help="Optional max requests/sec rate limiter (e.g. 1.9 for 120 RPM APIs)")
     parser.add_argument("--input-price-per-1m", type=float, default=DEFAULT_INPUT_PRICE_PER_1M)
     parser.add_argument("--max-spend-usd", type=float, default=10.0)
     parser.add_argument("--limit", type=int, default=0, help="If >0, dry-run on first N items/docs/groups per suite")
@@ -1430,10 +1482,13 @@ def main() -> None:
     parser.add_argument("--probe", action="store_true", help="Probe /v1/models, /openapi.json, and 5 primitive smoke calls, then exit")
     args = parser.parse_args()
 
+    if args.env_file:
+        load_dotenv_file(Path(args.env_file))
+    load_dotenv_file(Path.cwd() / ".env")
     load_dotenv_file(_REPO_ROOT / ".env")
-    api_key = os.getenv("LIQUID_API_KEY", "").strip()
+    api_key = os.getenv(args.api_key_env, "").strip()
     if not api_key:
-        raise RuntimeError("LIQUID_API_KEY not found in .env or environment!")
+        raise RuntimeError(f"{args.api_key_env} not found in .env or environment!")
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1445,6 +1500,7 @@ def main() -> None:
         endpoint_path=args.endpoint_path,
         input_price_per_1m=args.input_price_per_1m,
         max_spend_usd=args.max_spend_usd,
+        rps=args.rps,
     )
 
     if args.probe:

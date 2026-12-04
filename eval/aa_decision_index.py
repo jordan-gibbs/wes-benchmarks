@@ -1610,3 +1610,108 @@ def build_omniscience_mirror(
             }
         )
     return out
+
+
+
+def _compute_ece_top1_np(probs_list: list[np.ndarray], labels: list[int], n_bins: int = 10) -> float:
+    confs = np.array([float(np.max(p)) for p in probs_list], dtype=np.float64)
+    preds = np.array([int(np.argmax(p)) for p in probs_list], dtype=np.int64)
+    correct = (preds == np.asarray(labels, dtype=np.int64)).astype(np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = max(len(confs), 1)
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        mask = (confs >= lo) & (confs <= hi if hi == 1.0 else confs < hi)
+        if np.any(mask):
+            ece += (np.sum(mask) / n) * abs(float(np.mean(correct[mask])) - float(np.mean(confs[mask])))
+    return float(ece)
+
+
+def _compute_aa_decision_metrics_np(probs_list: list[np.ndarray], labels: list[int]) -> dict[str, Any]:
+    scores, briers, corrects, confs = [], [], [], []
+    for p_vec, y in zip(probs_list, labels):
+        pred = int(np.argmax(p_vec))
+        p = float(p_vec[pred])
+        c = 1.0 if pred == int(y) else 0.0
+        b = (p - c) ** 2
+        s = 50.0 * (1.0 + c - b)
+        scores.append(s)
+        briers.append(b)
+        corrects.append(c)
+        confs.append(p)
+    return {
+        "n": len(scores),
+        "aa_decision_score": round(float(np.mean(scores)), 2) if scores else 0.0,
+        "accuracy": round(float(np.mean(corrects)), 4) if corrects else 0.0,
+        "brier": round(float(np.mean(briers)), 4) if briers else 0.0,
+        "ece_10bin": round(_compute_ece_top1_np(probs_list, labels), 4) if scores else 0.0,
+        "mean_conf": round(float(np.mean(confs)), 4) if confs else 0.0,
+    }
+
+
+def compute_symmetry_suite_metrics(sym_groups: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute exact AA-Symmetry v1.1 metrics across 4 permutation/rewording forms."""
+    q_scores, zero_flips, all_pass_5pp, margin_spreads, max_prob_drifts = [], [], [], [], []
+    canon_probs, canon_labels = [], []
+    eval_idx_items = []
+
+    for g in sym_groups:
+        k = int(g["K"])
+        fprobs = [np.asarray(fp, dtype=np.float64) for fp in g["form_probs"]]
+        assert len(fprobs) == 4
+        tops = [int(np.argmax(fp)) for fp in fprobs]
+        p_tops = [float(fp[t]) for fp, t in zip(fprobs, tops)]
+        margins = [(pt - 1.0 / k) / (1.0 - 1.0 / k) for pt in p_tops]
+        spread = max(margins) - min(margins)
+        same_top = len(set(tops)) == 1
+        q_score = 0.0 if not same_top else max(0.0, 100.0 * (1.0 - spread))
+
+        stacked = np.stack(fprobs, axis=0)
+        max_drift = float(np.max(np.max(stacked, axis=0) - np.min(stacked, axis=0)))
+        pass_5pp = same_top and (max_drift <= 0.05)
+
+        q_scores.append(q_score)
+        zero_flips.append(1.0 if same_top else 0.0)
+        all_pass_5pp.append(1.0 if pass_5pp else 0.0)
+        margin_spreads.append(spread)
+        max_prob_drifts.append(max_drift)
+        canon_probs.append(fprobs[0])
+        canon_labels.append(int(g["label"]))
+        eval_idx_items.append({"K": k, "forms": fprobs})
+
+    canon_m = _compute_aa_decision_metrics_np(canon_probs, canon_labels)
+    aa_idx_ev = evaluate_symmetry_benchmark(eval_idx_items, tolerance_pp=5.0)
+    return {
+        "num_questions": len(sym_groups),
+        "aa_symmetry_score": round(float(np.mean(q_scores)), 2) if q_scores else 0.0,
+        "aa_decision_index_symmetry_score": round(float(aa_idx_ev["symmetry_score"]), 2),
+        "all_pass_5pp_rate": round(float(np.mean(all_pass_5pp)), 4) if all_pass_5pp else 0.0,
+        "zero_flip_rate": round(float(np.mean(zero_flips)), 4) if zero_flips else 0.0,
+        "mean_margin_spread": round(float(np.mean(margin_spreads)), 4) if margin_spreads else 0.0,
+        "mean_max_prob_drift": round(float(np.mean(max_prob_drifts)), 4) if max_prob_drifts else 0.0,
+        "canonical_accuracy": canon_m["accuracy"],
+        "canonical_aa_score": canon_m["aa_decision_score"],
+        "canonical_brier": canon_m["brier"],
+    }
+
+
+def score_grouped_predictions(
+    groups_meta: list[dict[str, Any]],
+    form_probs_list: list[list[list[float] | np.ndarray]],
+) -> dict[str, Any]:
+    from collections import defaultdict as _dd
+
+    scored = []
+    by_src: dict[str, list[dict[str, Any]]] = _dd(list)
+    for meta, fprobs in zip(groups_meta, form_probs_list):
+        entry = {
+            "K": int(meta["K"]),
+            "label": int(meta["label"]),
+            "form_probs": [np.asarray(fp, dtype=np.float64) for fp in fprobs],
+        }
+        scored.append(entry)
+        by_src[str(meta["source_task"])].append(entry)
+    return {
+        "overall": compute_symmetry_suite_metrics(scored),
+        "by_source": {src: compute_symmetry_suite_metrics(items) for src, items in sorted(by_src.items())},
+    }

@@ -1262,7 +1262,7 @@ def run_symmetry_suite(
     )
     by_cid = {r["call_id"]: r for r in recs}
 
-    from train.aa_symmetry_v3_exp import score_grouped_predictions
+    from eval.aa_decision_index import score_grouped_predictions
 
     form_probs_canon_all: list[list[list[float]]] = []
     for gi, g in enumerate(use_groups):
