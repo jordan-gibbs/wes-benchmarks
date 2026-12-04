@@ -1,0 +1,75 @@
+# Wes Benchmarks — Reproducible Artificial Analysis Decision Index v2.1 Suite
+
+Open-source, bit-identical evaluation harness for replicating live head-to-head benchmarks of **[Wes by Thalient Labs](https://wes.thalientlabs.ai)** against top Artificial Analysis Decision Index v2.1 models across **4,084 blind decisions** (all 6 AA v2.1 suites + 100%-unseen Stanford ContractNLI).
+
+- **Website & Live Benchmarks:** [wes.thalientlabs.ai/benchmarks](https://wes.thalientlabs.ai/benchmarks)
+- **Public API Base URL:** `https://api.thalientlabs.ai/v1`
+- **License:** MIT
+
+## Live Head-to-Head Scorecard (`seed=42`, Dec 4, 2026)
+
+Every score below was measured over live HTTPS API calls on the exact same held-out splits with zero `domain_hint` or `task_id` shortcuts, scored with the exact Artificial Analysis Decision Index v2.1 Brier-weighted composite (`eval/aa_decision_index.py`):
+
+| Benchmark (Weight) | N | Live `Wes Max` ($12/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) |
+|---|---:|---:|---:|---:|---:|
+| **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 55.49 |
+| **EvalSafe-O*NET** (15%) | 1,497 | **84.55** | 86.18 | 84.52 | 88.40 |
+| **When2Call** (10%) | 918 | **93.11** | 93.36 | 93.02 | 76.79 |
+| **AA-Symmetry v1.1** (15%) | 640 (160×4) | **78.68** | 89.36 | 88.06 | 85.74 |
+| **AA-Omniscience** (15%) | 400 | **85.79** | 91.96 | 88.69 | 95.41 |
+| **HLE-MultiChoice v1.1** (15%) | 389 | **48.07** | 48.09 | 46.44 | 46.06 |
+| **ContractNLI** *(Unseen Blind)* | 150 | **84.66** | 84.25 | 84.70 | — |
+| **AA Decision Index v2.1 Composite** | **4,084** | **78.43** | **75.59** | **73.77** | **71.67** |
+| **Index Brier Score** *(lower better)* | — | **0.1386** | 0.1343 | 0.1348 | 0.2166 |
+| **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% |
+
+> **Cost economics:** `Wes Max` is **$12 / 1M decisions** flat (`11×` cheaper than `d1.3-ultra`'s `$133 / 1M` AA retail cost, `129×` cheaper than `GPT-6 Luna`). Once you compile recurring schemas into a workspace adapter (`thalient/wes-nano:<adapter_id>`), pure-CPU execution drops to **$3 / 1M decisions** (`4×` cheaper again).
+
+## Replicate in 3 Commands
+
+```bash
+git clone https://github.com/jordan-gibbs/wes-benchmarks.git
+cd wes-benchmarks
+pip install -r requirements.txt
+```
+
+### 1. Run Live `Wes Max` (Thalient Labs)
+Sign up at [wes.thalientlabs.ai](https://wes.thalientlabs.ai) ($5 free starter credits cover ~416,000 `Wes Max` calls — more than 100× the full benchmark):
+
+```bash
+export WES_API_KEY="s1_live_..."
+python scripts/run_wes_benchmark.py --model thalient/wes-max --out results/wes_max
+```
+
+### 2. Run Live Liquid `d1.3-ultra` or `d1.2-ultra`
+```bash
+export LIQUID_API_KEY="..."
+python scripts/run_liquid_benchmark.py --model d1.3-ultra --out results/d13_ultra
+```
+
+### 3. Run Any OpenRouter Model (`anthropic/claude-haiku-5.5`, `openai/gpt-6-luna`, etc.)
+```bash
+export OPENROUTER_API_KEY="sk-or-..."
+python scripts/run_openrouter_benchmark.py --model anthropic/claude-haiku-5.5 --out results/haiku_55
+```
+
+## Repository Structure
+
+```text
+eval/
+  aa_decision_index.py          # Exact AA Decision Index v2.1 Brier-weighted scoring & dataset mirrors
+scripts/
+  run_wes_benchmark.py          # Live runner for api.thalientlabs.ai/v1/decide
+  run_liquid_benchmark.py       # Live runner for api.liquid.ai/decisions (d1.3-ultra / d1.2-ultra)
+  run_openrouter_benchmark.py   # Live runner for any OpenRouter model (Claude Haiku 5.5, GPT-6 Luna, etc.)
+results/
+  2026-12-04_live_head_to_head.md
+  summary.json
+```
+
+## Methodology & Fairness Guarantees
+
+1. **Bit-identical held-out splits:** All runners read the exact same deterministic `seed=42` split cache (`cache/datasets_cache.json`, Paperclip SHA-256 `b30b054e3a581669`).
+2. **Official public datasets:** `nvidia/When2Call`, `typesafeAI/evalsafe-onet`, `cais/hle`, and `presencesw/contractnli` are loaded directly from Hugging Face.
+3. **Zero shortcuts:** `Wes Max` receives zero `domain_hint` or `task_id` flags; every model is evaluated strictly black-box over public HTTPS.
+4. **Proper scoring (Brier calibration):** Following Artificial Analysis Decision Index v2.1, overconfident wrong answers are heavily penalized by Brier score, and abstention suites (`AA-Omniscience`, `HLE-MultiChoice`) reward calibrated declining when uncertain.

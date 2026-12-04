@@ -1,0 +1,75 @@
+{
+  "run_date": "2026-12-04",
+  "seed": 42,
+  "paperclip_sha256": "b30b054e3a581669",
+  "total_decisions": 4084,
+  "models": [
+    {
+      "id": "thalient/wes-max",
+      "provider": "Thalient Labs",
+      "composite_aa_v21": 78.43,
+      "index_brier": 0.1386,
+      "parse_ok_pct": 100.0,
+      "cost_per_1m_usd": 12.0,
+      "suites": {
+        "paperclip": { "n": 90, "aa_score": 81.84, "brier": 0.1520, "all_pass_pct": 78.9 },
+        "evalsafe_onet": { "n": 1497, "aa_score": 84.55, "brier": 0.1227, "ece": 0.0263 },
+        "when2call": { "n": 918, "aa_score": 93.11, "brier": 0.0593, "ece": 0.0204 },
+        "symmetry": { "n": 640, "aa_score": 78.68, "zero_flip_pct": 92.5 },
+        "omniscience": { "n": 400, "aa_score": 85.79, "brier": 0.1341 },
+        "hle_mc": { "n": 389, "aa_score": 48.07, "brier": 0.1851 },
+        "contractnli": { "n": 150, "aa_score": 84.66, "brier": 0.1335, "ece": 0.0660 }
+      }
+    },
+    {
+      "id": "liquid/d1.3-ultra",
+      "provider": "Liquid AI",
+      "composite_aa_v21": 75.59,
+      "index_brier": 0.1343,
+      "parse_ok_pct": 100.0,
+      "cost_per_1m_usd": 133.0,
+      "suites": {
+        "paperclip": { "n": 90, "aa_score": 63.04, "brier": 0.1615, "all_pass_pct": 42.2 },
+        "evalsafe_onet": { "n": 1497, "aa_score": 86.18, "brier": 0.1087, "ece": 0.0255 },
+        "when2call": { "n": 918, "aa_score": 93.36, "brier": 0.0566, "ece": 0.0339 },
+        "symmetry": { "n": 640, "aa_score": 89.36, "zero_flip_pct": 93.8 },
+        "omniscience": { "n": 400, "aa_score": 91.96, "brier": 0.0732 },
+        "hle_mc": { "n": 389, "aa_score": 48.09, "brier": 0.2181 },
+        "contractnli": { "n": 150, "aa_score": 84.25, "brier": 0.1416, "ece": 0.0938 }
+      }
+    },
+    {
+      "id": "liquid/d1.2-ultra",
+      "provider": "Liquid AI",
+      "composite_aa_v21": 73.77,
+      "index_brier": 0.1348,
+      "parse_ok_pct": 100.0,
+      "cost_per_1m_usd": 133.0,
+      "suites": {
+        "paperclip": { "n": 90, "aa_score": 61.05 },
+        "evalsafe_onet": { "n": 1497, "aa_score": 84.52 },
+        "when2call": { "n": 918, "aa_score": 93.02 },
+        "symmetry": { "n": 640, "aa_score": 88.06 },
+        "omniscience": { "n": 400, "aa_score": 88.69 },
+        "hle_mc": { "n": 389, "aa_score": 46.44 },
+        "contractnli": { "n": 150, "aa_score": 84.70 }
+      }
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "provider": "OpenAI (via OpenRouter)",
+      "composite_aa_v21": 71.67,
+      "index_brier": 0.2166,
+      "parse_ok_pct": 100.0,
+      "cost_per_1m_usd": 1548.0,
+      "suites": {
+        "paperclip": { "n": 90, "aa_score": 55.49, "brier": 0.2680, "all_pass_pct": 37.8 },
+        "evalsafe_onet": { "n": 1497, "aa_score": 88.40, "brier": 0.1018 },
+        "when2call": { "n": 918, "aa_score": 76.79, "brier": 0.2179 },
+        "symmetry": { "n": 640, "aa_score": 85.74, "zero_flip_pct": 88.1 },
+        "omniscience": { "n": 400, "aa_score": 95.41, "brier": 0.0468 },
+        "hle_mc": { "n": 389, "aa_score": 46.06, "brier": 0.3975 }
+      }
+    }
+  ]
+}
