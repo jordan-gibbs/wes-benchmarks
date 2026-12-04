@@ -10,7 +10,7 @@
       "composite_aa_v21": 78.43,
       "index_brier": 0.1386,
       "parse_ok_pct": 100.0,
-      "cost_per_1m_usd": 12.0,
+      "cost_per_1m_usd": 18.0,
       "suites": {
         "paperclip": { "n": 90, "aa_score": 81.84, "brier": 0.1520, "all_pass_pct": 78.9 },
         "evalsafe_onet": { "n": 1497, "aa_score": 84.55, "brier": 0.1227, "ece": 0.0263 },

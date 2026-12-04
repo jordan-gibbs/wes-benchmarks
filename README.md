@@ -10,7 +10,7 @@ Open-source, bit-identical evaluation harness for replicating live head-to-head 
 
 Every score below was measured over live HTTPS API calls on the exact same held-out splits with zero `domain_hint` or `task_id` shortcuts, scored with the exact Artificial Analysis Decision Index v2.1 Brier-weighted composite (`eval/aa_decision_index.py`):
 
-| Benchmark (Weight) | N | Live `Wes Max` ($12/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) |
+| Benchmark (Weight) | N | Live `Wes Max` ($18/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) |
 |---|---:|---:|---:|---:|---:|
 | **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 55.49 |
 | **EvalSafe-O*NET** (15%) | 1,497 | **84.55** | 86.18 | 84.52 | 88.40 |
@@ -23,7 +23,7 @@ Every score below was measured over live HTTPS API calls on the exact same held-
 | **Index Brier Score** *(lower better)* | — | **0.1386** | 0.1343 | 0.1348 | 0.2166 |
 | **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% |
 
-> **Cost economics:** `Wes Max` is **$12 / 1M decisions** flat (`11×` cheaper than `d1.3-ultra`'s `$133 / 1M` AA retail cost, `129×` cheaper than `GPT-6 Luna`). Once you compile recurring schemas into a workspace adapter (`thalient/wes-nano:<adapter_id>`), pure-CPU execution drops to **$3 / 1M decisions** (`4×` cheaper again).
+> **Cost economics:** `Wes Max` is **$18 / 1M decisions** flat (`7.4×` cheaper than `d1.3-ultra`'s `$133 / 1M` AA retail cost, `86×` cheaper than `GPT-6 Luna`). Once you compile recurring schemas into a workspace adapter (`thalient/wes-nano:<adapter_id>`), pure-CPU execution drops to **$3 / 1M decisions** (`6×` cheaper again).
 
 ## Replicate in 3 Commands
 
@@ -34,7 +34,7 @@ pip install -r requirements.txt
 ```
 
 ### 1. Run Live `Wes Max` (Thalient Labs)
-Sign up at [wes.thalientlabs.ai](https://wes.thalientlabs.ai) ($5 free starter credits cover ~416,000 `Wes Max` calls — more than 100× the full benchmark):
+Sign up at [wes.thalientlabs.ai](https://wes.thalientlabs.ai) ($5 free starter credits cover ~277,000 `Wes Max` calls — more than 65× the full benchmark):
 
 ```bash
 export WES_API_KEY="s1_live_..."
