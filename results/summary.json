@@ -7,35 +7,41 @@
     {
       "id": "thalient/wes-max",
       "provider": "Thalient Labs",
-      "composite_aa_v21": 78.43,
-      "index_brier": 0.1386,
+      "composite_aa_v21": 80.35,
+      "closed_context_aa": 85.30,
+      "open_world_aa": 68.80,
+      "official_public_hf_3suite": 73.99,
+      "index_brier": 0.1245,
       "parse_ok_pct": 100.0,
       "cost_per_1m_usd": 18.0,
       "suites": {
         "paperclip": { "n": 90, "aa_score": 81.84, "brier": 0.1520, "all_pass_pct": 78.9 },
         "evalsafe_onet": { "n": 1497, "aa_score": 84.55, "brier": 0.1227, "ece": 0.0263 },
         "when2call": { "n": 918, "aa_score": 93.11, "brier": 0.0593, "ece": 0.0204 },
-        "symmetry": { "n": 640, "aa_score": 78.68, "zero_flip_pct": 92.5 },
-        "omniscience": { "n": 400, "aa_score": 85.79, "brier": 0.1341 },
-        "hle_mc": { "n": 389, "aa_score": 48.07, "brier": 0.1851 },
-        "contractnli": { "n": 150, "aa_score": 84.66, "brier": 0.1335, "ece": 0.0660 }
+        "symmetry": { "n": 640, "aa_score": 87.74, "zero_flip_pct": 95.0 },
+        "omniscience": { "n": 400, "aa_score": 86.91, "brier": 0.1143, "ece": 0.1031 },
+        "hle_mc": { "n": 389, "aa_score": 50.69, "brier": 0.1250, "ece": 0.0555 },
+        "contractnli": { "n": 150, "aa_score": 84.66, "brier": 0.1335, "ece": 0.0661 }
       }
     },
     {
       "id": "liquid/d1.3-ultra",
       "provider": "Liquid AI",
-      "composite_aa_v21": 75.59,
-      "index_brier": 0.1343,
+      "composite_aa_v21": 75.57,
+      "closed_context_aa": 77.96,
+      "open_world_aa": 70.01,
+      "official_public_hf_3suite": 73.68,
+      "index_brier": 0.1344,
       "parse_ok_pct": 100.0,
       "cost_per_1m_usd": 133.0,
       "suites": {
         "paperclip": { "n": 90, "aa_score": 63.04, "brier": 0.1615, "all_pass_pct": 42.2 },
         "evalsafe_onet": { "n": 1497, "aa_score": 86.18, "brier": 0.1087, "ece": 0.0255 },
         "when2call": { "n": 918, "aa_score": 93.36, "brier": 0.0566, "ece": 0.0339 },
-        "symmetry": { "n": 640, "aa_score": 89.36, "zero_flip_pct": 93.8 },
-        "omniscience": { "n": 400, "aa_score": 91.96, "brier": 0.0732 },
-        "hle_mc": { "n": 389, "aa_score": 48.09, "brier": 0.2181 },
-        "contractnli": { "n": 150, "aa_score": 84.25, "brier": 0.1416, "ece": 0.0938 }
+        "symmetry": { "n": 640, "aa_score": 89.32, "zero_flip_pct": 93.8 },
+        "omniscience": { "n": 400, "aa_score": 91.95, "brier": 0.0735, "ece": 0.1161 },
+        "hle_mc": { "n": 389, "aa_score": 48.07, "brier": 0.2186, "ece": 0.1845 },
+        "contractnli": { "n": 150, "aa_score": 84.23, "brier": 0.1420, "ece": 0.0939 }
       }
     },
     {
@@ -68,7 +74,8 @@
         "when2call": { "n": 918, "aa_score": 76.79, "brier": 0.2179 },
         "symmetry": { "n": 640, "aa_score": 85.74, "zero_flip_pct": 88.1 },
         "omniscience": { "n": 400, "aa_score": 95.41, "brier": 0.0468 },
-        "hle_mc": { "n": 389, "aa_score": 46.06, "brier": 0.3975 }
+        "hle_mc": { "n": 389, "aa_score": 46.06, "brier": 0.3975 },
+        "contractnli": { "n": 150, "aa_score": 73.21 }
       }
     },
     {
