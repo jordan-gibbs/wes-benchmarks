@@ -70,6 +70,23 @@
         "omniscience": { "n": 400, "aa_score": 95.41, "brier": 0.0468 },
         "hle_mc": { "n": 389, "aa_score": 46.06, "brier": 0.3975 }
       }
+    },
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "provider": "Anthropic (via OpenRouter)",
+      "composite_aa_v21": 69.50,
+      "index_brier": 0.2057,
+      "parse_ok_pct": 99.9,
+      "cost_per_1m_usd": 6218.0,
+      "realized_cost_per_1m_usd": 379.28,
+      "suites": {
+        "paperclip": { "n": 90, "aa_score": 59.68, "brier": 0.2176, "all_pass_pct": 41.1 },
+        "evalsafe_onet": { "n": 1497, "aa_score": 86.78, "brier": 0.1088, "ece": 0.0807 },
+        "when2call": { "n": 918, "aa_score": 75.88, "brier": 0.1883, "ece": 0.0509 },
+        "symmetry": { "n": 640, "aa_score": 75.06, "zero_flip_pct": 86.9 },
+        "omniscience": { "n": 400, "aa_score": 82.81, "brier": 0.2138 },
+        "hle_mc": { "n": 389, "aa_score": 48.72, "brier": 0.2826 }
+      }
     }
   ]
 }

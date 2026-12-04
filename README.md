@@ -10,18 +10,18 @@ Open-source, bit-identical evaluation harness for replicating live head-to-head 
 
 Every score below was measured over live HTTPS API calls on the exact same held-out splits with zero `domain_hint` or `task_id` shortcuts, scored with the exact Artificial Analysis Decision Index v2.1 Brier-weighted composite (`eval/aa_decision_index.py`):
 
-| Benchmark (Weight) | N | Live `Wes Max` ($18/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) |
-|---|---:|---:|---:|---:|---:|
-| **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 55.49 |
-| **EvalSafe-O*NET** (15%) | 1,497 | **84.55** | 86.18 | 84.52 | 88.40 |
-| **When2Call** (10%) | 918 | **93.11** | 93.36 | 93.02 | 76.79 |
-| **AA-Symmetry v1.1** (15%) | 640 (160×4) | **78.68** | 89.36 | 88.06 | 85.74 |
-| **AA-Omniscience** (15%) | 400 | **85.79** | 91.96 | 88.69 | 95.41 |
-| **HLE-MultiChoice v1.1** (15%) | 389 | **48.07** | 48.09 | 46.44 | 46.06 |
-| **ContractNLI** *(Unseen Blind)* | 150 | **84.66** | 84.25 | 84.70 | — |
-| **AA Decision Index v2.1 Composite** | **4,084** | **78.43** | **75.59** | **73.77** | **71.67** |
-| **Index Brier Score** *(lower better)* | — | **0.1386** | 0.1343 | 0.1348 | 0.2166 |
-| **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% |
+| Benchmark (Weight) | N | Live `Wes Max` ($18/1M) | Live `d1.3-ultra` ($133/1M) | Live `d1.2-ultra` ($133/1M) | Live `GPT-6 Luna` ($1,548/1M) | Live `Claude Haiku 5.5` ($6,218/1M) |
+|---|---:|---:|---:|---:|---:|---:|
+| **AA-Paperclip** (30%) | 90 docs / 1,350 Qs | **81.84** | 63.04 | 61.05 | 55.49 | 59.68 |
+| **EvalSafe-O*NET** (15%) | 1,497 | **84.55** | 86.18 | 84.52 | 88.40 | 86.78 |
+| **When2Call** (10%) | 918 | **93.11** | 93.36 | 93.02 | 76.79 | 75.88 |
+| **AA-Symmetry v1.1** (15%) | 640 (160×4) | **78.68** | 89.36 | 88.06 | 85.74 | 75.06 |
+| **AA-Omniscience** (15%) | 400 | **85.79** | 91.96 | 88.69 | 95.41 | 82.81 |
+| **HLE-MultiChoice v1.1** (15%) | 389 | **48.07** | 48.09 | 46.44 | 46.06 | 48.72 |
+| **ContractNLI** *(Unseen Blind)* | 150 | **84.66** | 84.25 | 84.70 | — | — |
+| **AA Decision Index v2.1 Composite** | **4,084** | **78.43** | **75.59** | **73.77** | **71.67** | **69.50** |
+| **Index Brier Score** *(lower better)* | — | **0.1386** | 0.1343 | 0.1348 | 0.2166 | 0.2057 |
+| **Parse Success Rate** | — | **100.0%** | 100.0% | 100.0% | 100.0% | 99.9% |
 
 > **Cost economics:** `Wes Max` is **$18 / 1M decisions** flat (`7.4×` cheaper than `d1.3-ultra`'s `$133 / 1M` AA retail cost, `86×` cheaper than `GPT-6 Luna`). Once you compile recurring schemas into a workspace adapter (`thalient/wes-nano:<adapter_id>`), pure-CPU execution drops to **$3 / 1M decisions** (`6×` cheaper again).
 
