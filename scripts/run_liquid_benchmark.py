@@ -105,58 +105,15 @@ def load_dotenv_file(env_path: Path) -> None:
 # Dataset Loading (Read-Only Exact Splits + Exact ContractNLI Loader)
 # ---------------------------------------------------------------------------
 
+from eval.datasets import ensure_contractnli_split, ensure_datasets_cache
+
+
 def load_aa_datasets_readonly(cache_path: Path, required_suites: Sequence[str]) -> dict[str, Any]:
-    if not cache_path.is_file():
-        raise FileNotFoundError(
-            f"Exact datasets cache not found at {cache_path}. "
-            "Expected existing read-only cache from cache/datasets_cache.json."
-        )
-    data = json.loads(cache_path.read_text(encoding="utf-8"))
-    for s in required_suites:
-        if s in AA_SUITES and s not in data:
-            raise KeyError(f"Required suite {s!r} missing from {cache_path}")
-    return data
+    return ensure_datasets_cache(cache_path, required_suites=required_suites)
 
 
 def load_contractnli_exact(out_dir: Path, n_per_class: int = 50, seed: int = 42) -> list[dict[str, Any]]:
-    local_cache = out_dir / f"contractnli_test_{n_per_class}pc_seed{seed}.json"
-    if local_cache.is_file():
-        return json.loads(local_cache.read_text(encoding="utf-8"))
-    from datasets import load_dataset
-
-    label_map = {"entailment": 0, "contradiction": 1, "neutral": 2}
-    ds = load_dataset(
-        "parquet",
-        data_files={
-            "test": "https://huggingface.co/datasets/presencesw/contractnli/resolve/refs%2Fconvert%2Fparquet/default/test/0000.parquet"
-        },
-        split="test",
-    )
-    by_lbl: dict[int, list[dict[str, Any]]] = {0: [], 1: [], 2: []}
-    for i, r in enumerate(ds):
-        gl = str(r.get("gold_label") or "").strip().lower()
-        if gl not in label_map:
-            continue
-        lbl = label_map[gl]
-        by_lbl[lbl].append(
-            {
-                "id": f"cnli_{i:04d}",
-                "contract": str(r["sentence1"]).strip(),
-                "clause": str(r["sentence2"]).strip(),
-                "label": lbl,
-                "gold_label": gl,
-            }
-        )
-    rng = random.Random(seed)
-    items: list[dict[str, Any]] = []
-    for lbl in (0, 1, 2):
-        pool = by_lbl[lbl]
-        rng.shuffle(pool)
-        items.extend(pool[:n_per_class])
-    rng.shuffle(items)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    local_cache.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
-    return items
+    return ensure_contractnli_split(out_dir, n_per_class=n_per_class, seed=seed)
 
 
 # ---------------------------------------------------------------------------
@@ -1312,86 +1269,54 @@ def _render_report_md(
 
     luna_comp = (luna_report or {}).get("composite") or {}
     luna_cnli = (((cnli_report or {}).get("results") or {}).get("gpt6_luna") or {})
-    nano_cnli = (((cnli_report or {}).get("results") or {}).get("wes_nano") or {})
-    max_cnli = (((cnli_report or {}).get("results") or {}).get("wes_max") or {})
-
-    # 3-Exact-Official-Public-Dataset Composite (When2Call 10% + HLE 15% + EvalSafe 15% = 40% wt)
     three_official: dict[str, float | None] = {}
     if all(s in suites for s in ("when2call", "hle_mc", "evalsafe_onet")):
-        three_official["d13_live"] = compute_three_official_composite(
+        three_official["evaluated_model"] = compute_three_official_composite(
             suites["when2call"]["overall"]["decision_score"],
             suites["hle_mc"]["overall"]["decision_score"],
             suites["evalsafe_onet"]["overall"]["decision_score"],
         )
-    if luna_report and all(s in luna_report.get("suites", {}) for s in ("when2call", "hle_mc", "evalsafe_onet")):
-        three_official["luna_live"] = compute_three_official_composite(
-            luna_report["suites"]["when2call"]["overall"]["decision_score"],
-            luna_report["suites"]["hle_mc"]["overall"]["decision_score"],
-            luna_report["suites"]["evalsafe_onet"]["overall"]["decision_score"],
-        )
-    three_official["wes_nano_7m"] = compute_three_official_composite(93.05, 50.00, 63.84)
-    three_official["wes_nano_400m"] = compute_three_official_composite(93.05, 50.00, 68.07)
-    three_official["wes_max_lean"] = compute_three_official_composite(92.81, 50.00, 68.07)
-    three_official["wes_max"] = compute_three_official_composite(94.14, 51.82, 80.46)
     report["three_official_public_composite"] = {
         k: (round(v, 2) if v is not None else None) for k, v in three_official.items()
     }
 
     lines = [
-        f"# Head-to-Head Calibration Report: Liquid AI `{model}` vs `GPT-6 Luna` vs Wes by Thalient Labs",
+        f"# System One Decision API Benchmark Report: `{model}`",
         "",
-        f"- **Evaluated Model:** Liquid AI `{model}` via native System One Decision API (`{report['endpoint_url']}`)",
+        f"- **Evaluated Model:** `{model}` (`{report['endpoint_url']}`)",
         f"- **EvalSafe Primitive Mode:** `{report.get('evalsafe_mode', 'native')}` (`noul` / `score` / `choice`) | **Paperclip Mode:** `exact 2 calls/doc batched`",
         f"- **Total Live Calls:** `{report['total_calls']:,}` | **Total Input Tokens:** `{report['total_input_tokens']:,}` | **Output Tokens:** `{report['total_output_tokens']:,}`",
-        f"- **Estimated/Realized Liquid Spend:** `${report['total_spend_usd']:.5f}` (rate: `${report['input_price_per_1m_usd']}/1M input tokens`, `$0` output)",
-        f"- **Dataset Match:** 100% bit-identical held-out AA v2.1 splits (`seed=42`, Paperclip SHA-256 `{report.get('paperclip_fp', '—')}`) + exact 150 unseen Stanford `ContractNLI` NDAs (`seed=42`)",
+        f"- **Estimated/Realized Spend:** `${report['total_spend_usd']:.5f}` (rate: `${report['input_price_per_1m_usd']}/1M input tokens`, `$0` output)",
+        f"- **Dataset Match:** Bit-identical `seed=42` held-out splits (Paperclip SHA-256 `{report.get('paperclip_fp', '—')}`) + 150 unseen Stanford `ContractNLI` NDAs (`seed=42`)",
         "",
-        "## 4-Way Head-to-Head Scorecard (AA Decision Index v2.1 + 3 Official Public Datasets + Unseen ContractNLI)",
+        "## Scorecard Summary",
         "",
-        "| Benchmark (Weight) | `d1.3-ultra` (Live, Our Splits) | `d1.3-ultra` (Official AA) | `GPT-6 Luna` (Live, Our Splits) | `thalient/wes-nano` (Pure CPU) | `thalient/wes-max-lean` (`$9/1M`) | `thalient/wes-max` (`$12/1M`) |",
-        "|---|---:|---:|---:|---:|---:|---:|",
-        f"| **AA-Paperclip** (30%, 90 docs / 1,350 Qs) | **{_get('paperclip', 'decision_score')}** | — | {_luna('paperclip', 'decision_score')} | 64.65 *(78.71 400M)* | 78.71 | 78.71 |",
-        f"| **EvalSafe-O*NET** (15%, 1,497 Qs, Official) | **{_get('evalsafe_onet', 'decision_score')}** | — | {_luna('evalsafe_onet', 'decision_score')} | 63.84 *(68.07 400M)* | 68.07 | 80.46 *(2%->Q3.6)* |",
-        f"| **AA-Omniscience** (15%, Test-400) | **{_get('omniscience', 'decision_score')}** | — | {_luna('omniscience', 'decision_score')} | 73.96 *(OmniMem v3)* | 77.97 | 86.31 *(OmniMem+Q3.5)* |",
-        f"| **HLE-MultiChoice v1.1** (15%, N=389, Official) | **{_get('hle_mc', 'decision_score')}** | 48.0 | {_luna('hle_mc', 'decision_score')} | 50.00 *(guarded)* | 50.00 | 51.82 *(Q3.8 SC)* |",
-        f"| **AA-Symmetry v1.1** (15%, 160×4) | **{_get('symmetry', 'aa_symmetry_score')}** | — | {_luna('symmetry', 'aa_symmetry_score')} | 84.76 *(hybrid)* | 93.24 | 93.24 |",
-        f"| **When2Call** (10%, N=918, Official) | **{_get('when2call', 'decision_score')}** | — | {_luna('when2call', 'decision_score')} | 93.05 | 92.81 | 94.14 |",
+        f"| Benchmark (Weight) | `{model}` |",
+        "|---|---:|",
+        f"| **Open Paperclip Mirror** (30%, 90 docs / 1,350 Qs) | **{_get('paperclip', 'decision_score')}** |",
+        f"| **EvalSafe-O*NET** (15%, 1,497 Qs, Official HF) | **{_get('evalsafe_onet', 'decision_score')}** |",
+        f"| **AA-Omniscience Mirror** (15%, Test-400) | **{_get('omniscience', 'decision_score')}** |",
+        f"| **HLE-MultiChoice v1.1** (15%, N=389, Official HF) | **{_get('hle_mc', 'decision_score')}** |",
+        f"| **AA-Symmetry v1.1** (15%, 160×4) | **{_get('symmetry', 'aa_symmetry_score')}** |",
+        f"| **When2Call** (10%, N=918, Official HF) | **{_get('when2call', 'decision_score')}** |",
     ]
 
     if comp:
-        luna_di = f"{luna_comp['decision_index']:.2f}" if "decision_index" in luna_comp else "71.67"
-        luna_cc = f"{luna_comp['closed_context_score']:.2f}" if "closed_context_score" in luna_comp else "72.07"
-        luna_ow = f"{luna_comp['open_world_score']:.2f}" if "open_world_score" in luna_comp else "70.74"
-        luna_br = f"{luna_comp['index_brier']:.4f}" if "index_brier" in luna_comp else "0.2166"
-        lines.append(
-            f"| **AA Decision Index v2.1 Composite (100%)** | **{comp['decision_index']:.2f}** | **76.00** | **{luna_di}** *(76.0 AA)* | **70.37** *(75.68 400M)* | **77.67** | **78.08** *(81.02 MaxQ)* |"
-        )
-        lines.append(
-            f"| **Closed-Context Composite (70%)** | **{comp['closed_context_score']:.2f}** | — | {luna_cc} | 72.84 *(80.00 400M)* | 82.43 | 85.46 |"
-        )
-        lines.append(
-            f"| **Open-World Composite (30%)** | **{comp['open_world_score']:.2f}** | — | {luna_ow} | 61.98 | 63.99 | 69.07 |"
-        )
-        lines.append(
-            f"| **Index Brier Score (lower better)** | **{comp['index_brier']:.4f}** | — | {luna_br} | — | 0.1136 | 0.1136 |"
-        )
+        lines.append(f"| **Open AA v2.1 Methodology Composite (100%)** | **{comp['decision_index']:.2f}** |")
+        lines.append(f"| **Closed-Context Composite (70%)** | **{comp['closed_context_score']:.2f}** |")
+        lines.append(f"| **Open-World Composite (30%)** | **{comp['open_world_score']:.2f}** |")
+        lines.append(f"| **Index Brier Score (lower better)** | **{comp['index_brier']:.4f}** |")
 
-    if three_official.get("d13_live") is not None:
-        l3 = f"{three_official['luna_live']:.2f}" if three_official.get("luna_live") is not None else "—"
+    if three_official.get("evaluated_model") is not None:
         lines.append(
-            f"| **3-Official-Public-Dataset Composite (40% wt: W2C+HLE+EvalSafe)** | **{three_official['d13_live']:.2f}** | — | **{l3}** | {three_official['wes_nano_7m']:.2f} *({three_official['wes_nano_400m']:.2f} 400M)* | {three_official['wes_max_lean']:.2f} | **{three_official['wes_max']:.2f}** |"
+            f"| **3-Official-Public-HF Composite (40% wt: W2C+HLE+EvalSafe)** | **{three_official['evaluated_model']:.2f}** |"
         )
 
     if "contractnli" in suites:
-        cn_d13 = suites["contractnli"]["overall"]["decision_score"]
-        cn_luna = f"{luna_cnli['aa_decision_score']:.2f}" if "aa_decision_score" in luna_cnli else "73.21"
-        cn_nano = f"{nano_cnli['aa_decision_score']:.2f}" if "aa_decision_score" in nano_cnli else "55.24"
-        cn_max = f"{max_cnli['aa_decision_score']:.2f}" if "aa_decision_score" in max_cnli else "81.05"
-        lines.append(
-            f"| **100%-Unseen Stanford `ContractNLI` (N=150 Legal NDAs)** | **{cn_d13:.2f}** | — | **{cn_luna}** | {cn_nano} | — | **{cn_max}** |"
-        )
+        cn_sc = suites["contractnli"]["overall"]["decision_score"]
+        lines.append(f"| **100%-Unseen Stanford `ContractNLI` (N=150 Legal NDAs)** | **{cn_sc:.2f}** |")
 
-    lines.extend(["", "## Per-Benchmark Diagnostics & Realized Liquid AI Economics", ""])
+    lines.extend(["", "## Per-Benchmark Diagnostics & Realized Economics", ""])
     lines.append("| Suite | N | AA Score | Acc / All-Pass | Brier | ECE | Parse OK | p50 Lat (ms) | p95 Lat (ms) | Input Tok | Spend ($) | $/1M Decisions |")
     lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for s in ALL_SUITES:

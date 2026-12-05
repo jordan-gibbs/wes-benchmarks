@@ -42,12 +42,20 @@ from eval.aa_decision_index import (  # noqa: E402
     decision_score_single,
     evaluate_paperclip_all_pass,
 )
-from scripts.run_openrouter_benchmark import load_or_build_datasets_cache  # noqa: E402
+from eval.datasets import ensure_contractnli_split, ensure_datasets_cache  # noqa: E402
 from scripts.run_liquid_benchmark import (  # noqa: E402
     CONTRACTNLI_OPTIONS,
     CONTRACTNLI_QUESTION,
-    load_contractnli_exact,
 )
+
+
+def load_or_build_datasets_cache(cache_path: Path, suites: Sequence[str], seed: int = 42) -> dict[str, Any]:
+    del seed
+    return ensure_datasets_cache(cache_path, required_suites=suites)
+
+
+def load_contractnli_exact(out_dir: Path, n_per_class: int = 50, seed: int = 42) -> list[dict[str, Any]]:
+    return ensure_contractnli_split(out_dir, n_per_class=n_per_class, seed=seed)
 
 DEFAULT_BASE_URL = "https://api.thalientlabs.ai/v1"
 DEFAULT_MODEL = "thalient/wes-max"
