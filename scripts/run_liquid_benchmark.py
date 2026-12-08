@@ -22,7 +22,7 @@ Features:
   - ThreadPoolExecutor concurrency with rate-limit-aware exponential backoff & hard USD spend cap
   - Built-in `--probe` mode to inspect `/v1/models`, `/openapi.json`, and native `choice`/`noul`/`score` JSON
   - Generates `report.json` and `report.md` with honest 4-way scorecard (`d1.3-ultra` vs `GPT-6 Luna` vs
-    `wes-nano` / `wes-max-lean` / `wes-max`), including the 3-exact-official-public-dataset composite
+    `wes-nano` / `wes-max`), including the 3-exact-official-public-dataset composite
     (`When2Call` + `HLE` + `EvalSafe`, 40% wt) and 100%-unseen `ContractNLI` (N=150).
 """
 

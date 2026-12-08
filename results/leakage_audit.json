@@ -1,0 +1,38 @@
+{
+  "zero_leakage_verified": true,
+  "firewall_version": "wes1_strict_5394_exact_norm_8gram_6gram_title",
+  "firewall_checks": [
+    "exact_raw_question_and_state",
+    "heldout_normalized_title_match",
+    "forbidden_tokens_torture26_abstain10",
+    "exact_id_norm_question_norm_state_user_req",
+    "prefix_mid_tail_fingerprints",
+    "question_8gram_exact_substring_zero_hits",
+    "state_10gram_jaccard_lt_0.20_and_hits_lt_4",
+    "state_8gram_jaccard_lt_0.12_containment_lt_0.18_hits_lt_6",
+    "paperclip_6gram_receipt_and_resume_firewall",
+    "contractnli_6gram_testdoc_firewall",
+    "evalsafe_onet_6gram_firewall",
+    "generated_cot_and_think_text_firewall"
+  ],
+  "heldout_bench_items": 5384,
+  "heldout_abstain10_items": 10,
+  "heldout_total_indexed": 5394,
+  "heldout_titles_indexed": 211,
+  "heldout_suites": [
+    "contractnli",
+    "evalsafe_onet",
+    "hle_mc",
+    "omniscience",
+    "oov_abstain_10",
+    "paperclip",
+    "symmetry",
+    "torture",
+    "torture_swap",
+    "when2call"
+  ],
+  "items_audited": 23103,
+  "total_overlaps": 0,
+  "candidates_filtered_by_firewall": 14,
+  "paperclip_fp": "14083d7f5a6ae744"
+}
